@@ -266,3 +266,210 @@
 **Expected Results**: Confirmation is visible, the event seat count is updated, and My Bookings lists the new confirmed booking.
 **Business Rule**: Booking data, available seats, and My Bookings must remain consistent.
 **Suggested Layer**: E2E
+
+## TC-004 : Create a Valid Event
+**category**: Happy path
+**Priority**: P0
+**Preconditions**: The user is authenticated and is on the event creation form.
+**Steps**:
+1. Enter a title, description, supported category, venue, supported city, future date and time, zero or positive price, and at least one seat.
+2. Submit the event.
+3. Browse or open the newly created event.
+**Expected Results**: The event is created successfully, appears in event listings, and retains the entered details with a unique event ID.
+**Business Rule**: Required event fields must be valid; eventDate must be future; price must be at least zero; totalSeats must be at least one.
+**Suggested Layer**: E2E
+
+## TC-005 : Create a Zero-Price Event
+**category**: Happy path
+**Priority**: P1
+**Preconditions**: The user is authenticated and the event creation form is open.
+**Steps**:
+1. Complete all required event fields.
+2. Set price to zero.
+3. Submit the event.
+**Expected Results**: The event is created successfully and is available for booking with a total price of zero.
+**Business Rule**: Event price is allowed to equal zero.
+**Suggested Layer**: E2E
+
+## TC-104 : Enforce Future Event Date
+**category**: Bussinees rules
+**Priority**: P0
+**Preconditions**: The user is authenticated and has valid values for the other event fields.
+**Steps**:
+1. Set eventDate to exactly the current time.
+2. Submit the event.
+3. Repeat with a date in the past.
+**Expected Results**: Both submissions are rejected with future-date validation; no event is stored.
+**Business Rule**: eventDate must be strictly in the future.
+**Suggested Layer**: API
+
+## TC-105 : Enforce Minimum Seat Count
+**category**: Bussinees rules
+**Priority**: P0
+**Preconditions**: The user is authenticated and has valid values for the other event fields.
+**Steps**:
+1. Set totalSeats to zero.
+2. Submit the event.
+3. Set totalSeats to one and submit valid event details.
+**Expected Results**: Zero seats are rejected; one seat is accepted and availableSeats starts at one.
+**Business Rule**: totalSeats and availableSeats must be at least one at creation.
+**Suggested Layer**: API
+
+## TC-106 : Initialize Available Seats
+**category**: Bussinees rules
+**Priority**: P0
+**Preconditions**: The user is authenticated and has entered a valid event with a positive seat count.
+**Steps**:
+1. Set totalSeats to 25.
+2. Submit the event.
+3. Read the created event.
+**Expected Results**: The event stores totalSeats as 25 and availableSeats as 25 before any booking.
+**Business Rule**: A newly created event has no consumed seats.
+**Suggested Layer**: API
+
+## TC-204 : Unauthenticated Event Creation
+**category**: Security
+**Priority**: P0
+**Preconditions**: The user is logged out.
+**Steps**:
+1. Directly call the event creation API.
+2. Directly open the event creation route.
+**Expected Results**: The API returns an authentication error and the UI denies access or redirects to login.
+**Business Rule**: Only authenticated users may create events.
+**Suggested Layer**: API
+
+## TC-205 : Prevent Forged Event Ownership
+**category**: Security
+**Priority**: P0
+**Preconditions**: An authenticated user is on the event creation form.
+**Steps**:
+1. Tamper with request parameters to set userId to another user's ID.
+2. Submit the event.
+**Expected Results**: The request is rejected or ownership is assigned from the authenticated session; no event is assigned to the forged owner.
+**Business Rule**: A created event belongs to the authenticated user, not a client-supplied owner.
+**Suggested Layer**: API
+
+## TC-206 : Sanitize Event Text Fields
+**category**: Security
+**Priority**: P1
+**Preconditions**: The user is authenticated and the event creation form is open.
+**Steps**:
+1. Enter HTML, script markup, or SQL-style text in title and description.
+2. Submit the event.
+3. View the event in the UI and query it through the API.
+**Expected Results**: No script executes, the UI renders text safely, and database or server details are not disclosed.
+**Business Rule**: User-created event content must be safely validated and rendered.
+**Suggested Layer**: E2E
+
+## TC-304 : Reject Missing Event Arguments
+**category**: negative-invalid
+**Priority**: P0
+**Preconditions**: The event creation form is open.
+**Steps**:
+1. Leave title, venue, city, category, eventDate, and totalSeats unset.
+2. Submit the form.
+**Expected Results**: Submission fails and each missing required field has clear field-level validation.
+**Business Rule**: Event title, venue, city, category, eventDate, and totalSeats are required arguments.
+**Suggested Layer**: Component
+
+## TC-305 : Reject Invalid Event Argument Types
+**category**: negative-invalid
+**Priority**: P0
+**Preconditions**: The event creation API is available.
+**Steps**:
+1. Send a string for price.
+2. Send a decimal or string for totalSeats.
+3. Send a malformed eventDate.
+**Expected Results**: Each malformed argument is rejected with validation errors and no event is created.
+**Business Rule**: Price, seat count, and date must use their required data types and formats.
+**Suggested Layer**: API
+
+## TC-306 : Reject Unsupported Category and City
+**category**: negative-invalid
+**Priority**: P1
+**Preconditions**: The event creation form or API accepts category and city arguments.
+**Steps**:
+1. Submit an unlisted category.
+2. Submit an unlisted city.
+**Expected Results**: Both values are rejected; the record is not created.
+**Business Rule**: Category must be Conference, Concert, Sports, Workshop, or Festival; city must be Bangalore, Mumbai, Hyderabad, Delhi, or Chennai.
+**Suggested Layer**: API
+
+## TC-405 : Minimum Boundary for Event Seats
+**category**: edge cases
+**Priority**: P1
+**Preconditions**: The user is authenticated and all other event arguments are valid.
+**Steps**:
+1. Create an event with totalSeats equal to one.
+2. Verify initial availableSeats.
+**Expected Results**: The event is created with one total seat and one available seat.
+**Business Rule**: One is the valid minimum seat count.
+**Suggested Layer**: Unit
+
+## TC-406 : Large Seat Count
+**category**: edge cases
+**Priority**: P2
+**Preconditions**: The user is authenticated and all other event arguments are valid.
+**Steps**:
+1. Create an event with a large positive integer for totalSeats.
+2. Verify the stored values.
+**Expected Results**: The event accepts the supported integer value; totalSeats and availableSeats are consistent and no overflow occurs.
+**Business Rule**: Seat counts must remain non-negative integers within the platform's supported integer range.
+**Suggested Layer**: API
+
+## TC-407 : Maximum-Length Event Text
+**category**: edge cases
+**Priority**: P2
+**Preconditions**: The application defines text-length limits for event title and description.
+**Steps**:
+1. Submit event text at the exact documented maximum length.
+2. Submit text beyond the maximum length.
+**Expected Results**: The maximum-length text is accepted; over-limit text is rejected or truncated according to the documented contract.
+**Business Rule**: Event text must satisfy the platform's field-length limits.
+**Suggested Layer**: API
+
+## TC-408 : Duplicate Event Submission
+**category**: edge cases
+**Priority**: P1
+**Preconditions**: Valid event arguments are entered and the create request is submitted twice concurrently.
+**Steps**:
+1. Submit the same event arguments from one session.
+2. Repeat the submission immediately or concurrently.
+**Expected Results**: The system prevents accidental duplicate creation or clearly identifies whether an existing event is reused; duplicate records are not silently created.
+**Business Rule**: Event creation must remain consistent under repeated submissions.
+**Suggested Layer**: API
+
+## TC-503 : Event Form Validation State
+**category**: UI state
+**Priority**: P1
+**Preconditions**: The event creation form is open.
+**Steps**:
+1. Submit the form with missing values.
+2. Correct each value.
+3. Observe validation messages after field changes.
+**Expected Results**: Inline errors appear on invalid fields, clear after correction, and submission remains unavailable until required arguments are valid.
+**Business Rule**: Required event arguments must have visible and responsive validation.
+**Suggested Layer**: Component
+
+## TC-504 : Event Submission Loading State
+**category**: UI state
+**Priority**: P1
+**Preconditions**: All event arguments are valid and the create request is in progress.
+**Steps**:
+1. Submit the event.
+2. Observe the submit control and attempt repeated clicks.
+**Expected Results**: Loading feedback is shown, the submit control is disabled, and only one event is created.
+**Business Rule**: The UI must prevent duplicate event creation while a request is pending.
+**Suggested Layer**: Component
+
+## TC-505 : Newly Created Event Confirmation
+**category**: UI state
+**Priority**: P1
+**Preconditions**: A valid event has been submitted successfully.
+**Steps**:
+1. Observe the confirmation state.
+2. Navigate to the event browse list.
+3. Open the created event.
+**Expected Results**: A clear success confirmation is shown and the new event is visible with the submitted details and correct seat availability.
+**Business Rule**: Event creation must produce consistent confirmation and browse state.
+**Suggested Layer**: E2E
